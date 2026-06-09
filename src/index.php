@@ -1,22 +1,17 @@
 <?php
 session_start();
-
 // 1. Incluir config PRIMEIRO para carregar conexão, $user_ip e $acesso_rede_permitido
 include('config.php');
-
 // Alias para manter compatibilidade com o nome de variável usado no template HTML
 $ipaddress = $user_ip;
-
 // Registro de acessos
 $data_hoje = date('Y-m-d');
-$sql_stats = "INSERT INTO stats_diario (data, acessos) VALUES ('$data_hoje', 1) 
+$sql_stats = "INSERT INTO stats_diario (data, acessos) VALUES ('$data_hoje', 1)
               ON DUPLICATE KEY UPDATE acessos = acessos + 1";
 mysqli_query($link, $sql_stats);
-
 // Checagem de usuário Admin
 $useradmin = @$_SESSION['usuario'];
 $admin = '';
-
 if ($stmt = mysqli_prepare($link, "SELECT admin FROM usuarios WHERE usuario = ?")) {
     mysqli_stmt_bind_param($stmt, "s", $useradmin);
     mysqli_stmt_execute($stmt);
@@ -24,9 +19,7 @@ if ($stmt = mysqli_prepare($link, "SELECT admin FROM usuarios WHERE usuario = ?"
     mysqli_stmt_fetch($stmt);
     mysqli_stmt_close($stmt);
 }
-
 $adminarray = ['admin' => $admin];
-
 // Checagem de Banner
 $banner = '';
 if ($stmtBanner = mysqli_prepare($link, "SELECT banner FROM banner WHERE id_banner = ?")) {
@@ -37,34 +30,28 @@ if ($stmtBanner = mysqli_prepare($link, "SELECT banner FROM banner WHERE id_bann
     mysqli_stmt_fetch($stmtBanner);
     mysqli_stmt_close($stmtBanner);
 }
-
 $bannerarray = ['banner' => $banner];
 ?>
 <!DOCTYPE html>
 <html lang="pt-br" data-bs-theme="dark">
-
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#576b37" />
     <title>LISTA TELEFÔNICA - <?php echo $orgao; ?></title>
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: var(--bs-body-bg);
         }
-
         .navbar-brand img {
             height: 40px;
             margin-right: 10px;
         }
-
         /* Banner Rolante */
         .news-ticker-container {
             background: var(--bs-tertiary-bg);
@@ -75,7 +62,6 @@ $bannerarray = ['banner' => $banner];
             display: flex;
             align-items: center;
         }
-
         .news-ticker-text {
             display: inline-block;
             padding-left: 100%;
@@ -83,31 +69,25 @@ $bannerarray = ['banner' => $banner];
             font-weight: 500;
             color: var(--bs-emphasis-color);
         }
-
         @keyframes ticker {
             0% {
                 transform: translate3d(0, 0, 0);
             }
-
             100% {
                 transform: translate3d(-100%, 0, 0);
             }
         }
-
         /* --- AJUSTES DE ESTABILIDADE DA TABELA --- */
-
         [data-bs-theme="dark"] .table thead th {
             background-color: #2b3035;
             color: #fff;
             border-bottom: 2px solid #495057;
         }
-
         /* Define uma altura fixa para as células para evitar pulos */
         table.dataTable tbody td {
             vertical-align: middle;
             height: 60px;
         }
-
         /* CLASSE MÁGICA: Limita a 2 linhas e põe reticências (...) */
         .text-clamp-2 {
             display: -webkit-box;
@@ -118,11 +98,9 @@ $bannerarray = ['banner' => $banner];
             line-height: 1.3;
             max-height: 2.6em;
         }
-
         td a {
             text-decoration: none;
         }
-
         /* Botões +/- */
         table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-control:before,
         table.dataTable.dtr-inline.collapsed>tbody>tr>th.dtr-control:before {
@@ -143,7 +121,6 @@ $bannerarray = ['banner' => $banner];
             transform: translateY(-50%);
             margin-right: 10px;
         }
-
         table.dataTable.dtr-inline.collapsed>tbody>tr.parent>td.dtr-control:before,
         table.dataTable.dtr-inline.collapsed>tbody>tr.parent>th.dtr-control:before {
             content: "-";
@@ -151,55 +128,45 @@ $bannerarray = ['banner' => $banner];
             color: var(--bs-warning-subtle);
             line-height: 14px;
         }
-
         /* Barra de pesquisa moderna */
         .modern-search-wrapper {
             transition: all 0.3s ease;
         }
-
         .modern-search-wrapper:focus-within {
             transform: translateY(-2px);
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
         }
-
         .search-icon-box {
             background-color: var(--bs-body-bg);
             border-color: var(--bs-border-color);
         }
-
         #customSearchBox {
             background-color: var(--bs-body-bg);
             border-color: var(--bs-border-color);
             font-size: 1.1rem;
         }
-
         #customSearchBox:focus {
             box-shadow: none;
             border-color: var(--bs-border-color);
         }
-
-        /* --- NOVO: ESTILO DOS FAVORITOS (ESTRELAS) --- */
+        /* --- ESTILO DOS FAVORITOS (ESTRELAS) --- */
         .star-btn {
             cursor: pointer;
             color: #6c757d;
             font-size: 1.2rem;
             transition: all 0.2s ease;
         }
-
         .star-btn:hover {
             color: #ffc107;
             transform: scale(1.2);
         }
-
         .star-btn.active {
             color: #ffc107;
             text-shadow: 0 0 5px rgba(255, 193, 7, 0.5);
         }
     </style>
 </head>
-
 <body>
-
     <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm mb-0">
         <div class="container">
             <a class="navbar-brand fw-bold" href="#">
@@ -212,7 +179,6 @@ $bannerarray = ['banner' => $banner];
             </div>
         </div>
     </nav>
-
     <?php if (!empty($bannerarray["banner"])): ?>
         <div class="news-ticker-container">
             <div class="container-fluid">
@@ -222,9 +188,7 @@ $bannerarray = ['banner' => $banner];
             </div>
         </div>
     <?php endif; ?>
-
     <div class="container my-4">
-
         <div class="row mb-4 align-items-center">
             <div class="col-md-8">
                 <h2 class="fw-light text-uppercase mb-0 fs-4"><?php echo $orgao; ?></h2>
@@ -240,7 +204,6 @@ $bannerarray = ['banner' => $banner];
                 <?php } ?>
             </div>
         </div>
-
         <?php if ($acesso_rede_permitido && !empty($useradmin)) { ?>
             <div class="card mb-4 border-primary border-opacity-25 bg-primary bg-opacity-10">
                 <div class="card-body py-3">
@@ -248,11 +211,9 @@ $bannerarray = ['banner' => $banner];
                         <span class="badge bg-primary me-2 p-2"><i class="fa fa-cogs"></i> Painel</span>
                         <a href="create.php" class="btn btn-success btn-sm" title="Adicionar novo ramal à lista"><i
                                 class="fa fa-plus me-1"></i> Novo Ramal</a>
-
                         <?php if ($adminarray['admin'] == "s") { ?>
                             <a href="dashboard.php" class="btn btn-info btn-sm text-white"
                                 title="Visualizar Dashboard e Estatísticas"><i class="fa fa-chart-line me-1"></i> Dashboard</a>
-
                             <div class="btn-group btn-group-sm" role="group">
                                 <a href="usuarios/index.php" class="btn btn-outline-primary"
                                     title="Gerenciar usuários do sistema"><i class="fa fa-users"></i> Usuários</a>
@@ -272,7 +233,6 @@ $bannerarray = ['banner' => $banner];
                             <a href="delete_all.php" class="btn btn-danger btn-sm" onclick="return confirm('Apagar TUDO?');"
                                 title="Apagar todos os registros da lista (Cuidado!)"><i class="fa fa-trash-alt"></i></a>
                         <?php } ?>
-
                         <div class="ms-auto border-start ps-2">
                             <a href="senha.php?user=<?php echo htmlspecialchars($useradmin); ?>"
                                 class="btn btn-warning btn-sm text-dark" title="Alterar senha do usuário"><i
@@ -284,7 +244,6 @@ $bannerarray = ['banner' => $banner];
                 </div>
             </div>
         <?php } ?>
-
         <div class="row justify-content-center mb-4 mt-2">
             <div class="col-md-8 col-lg-7">
                 <div
@@ -301,12 +260,10 @@ $bannerarray = ['banner' => $banner];
                 </div>
             </div>
         </div>
-
         <div class="card shadow-sm border-0">
             <div class="card-body p-0">
                 <?php
                 $sql = "SELECT l.id_lista, l.nome, l.ramal, l.email, l.setor, s.secretaria FROM lista l JOIN secretarias s ON l.secretaria = s.id_secretaria";
-
                 if ($result = mysqli_query($link, $sql)) {
                     if (mysqli_num_rows($result) > 0) {
                         ?>
@@ -316,7 +273,6 @@ $bannerarray = ['banner' => $banner];
                                     <tr>
                                         <th data-priority="1" class="text-left" style="width: 5%;"><i
                                                 class="fa fa-star text-warning"></i></th>
-
                                         <th data-priority="5" style="width: 20%;">SECRETARIA</th>
                                         <th data-priority="6" style="width: 20%;">SETOR</th>
                                         <th data-priority="2" style="width: 25%;">NOME</th>
@@ -333,38 +289,27 @@ $bannerarray = ['banner' => $banner];
                                         $nome = htmlspecialchars($row['nome']);
                                         $email = htmlspecialchars($row['email']);
                                         $id = $row['id_lista'];
-
                                         echo "<tr>";
-
-                                        // NOVO: Célula da Estrela
-                                        // data-order="0" é padrão (sem estrela). O JS vai mudar para "1" se for favorito.
                                         echo "<td class='text-left' data-order='0'>";
                                         echo "<i class='fa fa-star star-btn' data-id='" . $id . "' title='Favoritar contato'></i>";
                                         echo "</td>";
-
                                         echo "<td class='fw-semibold small'>";
                                         echo "<div class='text-clamp-2' title='$secretaria'>$secretaria</div>";
                                         echo "</td>";
-
                                         echo "<td>";
                                         echo "<span class='badge bg-secondary bg-opacity-25 text-body border text-wrap text-start w-100'>";
                                         echo "<div class='text-clamp-2' title='$setor'>$setor</div>";
                                         echo "</span>";
                                         echo "</td>";
-
                                         echo "<td class='fw-bold'>";
                                         echo "<div class='text-clamp-2' title='$nome'>$nome</div>";
                                         echo "</td>";
-
                                         echo "<td class='text-primary fw-bold text-nowrap'><i class='far fa-copy' style='cursor:pointer; margin-right:5px;' onclick='copyToClipboard(\"" . htmlspecialchars(preg_replace('/\D/', '', $row['ramal'])) . "\")' title='Copiar número'></i> <a href='tel:" . htmlspecialchars(preg_replace('/\D/', '', $row['ramal'])) . "'>" . htmlspecialchars($row['ramal']) . "</a> </td>";
-
                                         echo "<td class='text-primary fw-bold'>";
                                         echo "<div class='text-clamp-2' title='" . htmlspecialchars($email) . "'><i class='far fa-copy' style='cursor:pointer; margin-right:5px;' onclick='copyToClipboard(\"" . htmlspecialchars($email) . "\")' title='Copiar e-mail'></i><a href='mailto:" . htmlspecialchars($email) . "'>" . htmlspecialchars($email) . "</a></div>";
                                         echo "</td>";
-
                                         echo "<td class='text-end text-nowrap'>";
                                         echo "<a href='read.php?id_lista=" . urlencode($row['id_lista']) . "' class='btn btn-sm btn-info text-white me-1' title='Ver detalhes deste ramal'><i class='fa fa-eye'></i> Ver</a>";
-
                                         if (!empty($useradmin)) {
                                             echo "<a href='update.php?id_lista=" . urlencode($row['id_lista']) . "' class='btn btn-sm btn-warning text-dark me-1' title='Atualizar informações deste ramal'><i class='fa fa-pen'></i> Editar</a>";
                                             echo "<a href='delete.php?id_lista=" . urlencode($row['id_lista']) . "' class='btn btn-sm btn-danger' title='Apagar este ramal'><i class='fa fa-trash'></i> Apagar</a>";
@@ -389,7 +334,6 @@ $bannerarray = ['banner' => $banner];
             </div>
         </div>
     </div>
-
     <footer class="bg-body-tertiary text-center text-lg-start mt-5 border-top">
         <div class="container p-4">
             <div class="row align-items-center">
@@ -418,46 +362,60 @@ $bannerarray = ['banner' => $banner];
             </div>
         </div>
     </footer>
-
     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.dataTables.responsive.min.js"></script>
     <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
-
     <script>
         $(document).ready(function () {
+            
+            // --- NOVO: FUNÇÃO PARA REMOVER ACENTOS E CARACTERES ESPECIAIS NA BUSCA ---
+            function removerAcentos(str) {
+                if (!str) return '';
+                return str
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "") // Remove acentos comuns
+                    .replace(/ç/g, "c");             // Transforma o ç em c
+            }
+            // --- NOVO: PLUG-IN DE FILTRAGEM CUSTOMIZADA DO DATATABLES ---
+            $.fn.dataTable.ext.search.push(
+                function(settings, searchData, index, rowData, counter) {
+                    var termoPesquisa = removerAcentos($('#customSearchBox').val());
+                    
+                    if (termoPesquisa === "") {
+                        return true; // Se não houver pesquisa, mostra a linha
+                    }
+                    // searchData[1] a [5] contêm o texto limpo das colunas (Secretaria, Setor, Nome, Ramal, Email)
+                    // Juntamos tudo para simular a pesquisa global padrão do DataTables
+                    var textoLinha = removerAcentos(searchData.join(' '));
+                    return textoLinha.includes(termoPesquisa);
+                }
+            );
             // --- LÓGICA DE FAVORITOS (LOCALSTORAGE) ---
-
-            // 1. Carrega favoritos salvos ou cria array vazio
             let favorites = JSON.parse(localStorage.getItem('lista_favoritos') || '[]');
-
-            // 2. Função para aplicar visual e ordenação (data-order)
+            
             function applyFavorites() {
                 $('.star-btn').each(function () {
                     let id = $(this).data('id').toString();
                     let parentTd = $(this).parent();
-
                     if (favorites.includes(id)) {
                         $(this).addClass('active');
-                        // Define valor alto para ordenação
                         parentTd.attr('data-order', '1');
                     } else {
                         $(this).removeClass('active');
-                        // Define valor baixo para ordenação
                         parentTd.attr('data-order', '0');
                     }
                 });
             }
-
-            // Aplica visualmente antes de iniciar o DataTable
+            
             applyFavorites();
-
-            // 3. Inicializa DataTable
+            
+            // Inicializa DataTable
             var table = $('#userTable').DataTable({
                 responsive: true,
-                // Ordena primeiro pela coluna 0 (Estrelas) DESCendente, depois pelo Nome (Coluna 3) ASCendente
                 order: [[0, 'desc'], [3, 'asc']],
                 columnDefs: [
                     { responsivePriority: 1, targets: 3 }, // Nome
@@ -482,31 +440,20 @@ $bannerarray = ['banner' => $banner];
                     "<'row'<'col-sm-12'tr>>" +
                     "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
             });
-
-            // 4. Evento de Clique na Estrela
+            // Evento de Clique na Estrela
             $('#userTable').on('click', '.star-btn', function () {
                 let id = $(this).data('id').toString();
                 let index = favorites.indexOf(id);
-
                 if (index === -1) {
-                    favorites.push(id); // Adiciona
+                    favorites.push(id);
                 } else {
-                    favorites.splice(index, 1); // Remove
+                    favorites.splice(index, 1);
                 }
-
-                // Salva no navegador
                 localStorage.setItem('lista_favoritos', JSON.stringify(favorites));
-
-                // Atualiza visual
                 applyFavorites();
-
-                // Avisa o DataTables que os dados mudaram e pede para reordenar/redesenhar
-                // O 'false' evita que a paginação resete para a página 1
                 table.rows().invalidate().draw(false);
             });
-
-            // --- FIM LÓGICA FAVORITOS ---
-
+            
             // Evento disparado ao trocar de página (Ajuste de scroll)
             table.on('page.dt', function () {
                 var pageLength = table.page.len();
@@ -516,20 +463,19 @@ $bannerarray = ['banner' => $banner];
                     }, 'fast');
                 }
             });
-            $('#customSearchBox').on('keyup', function () {
-                table.search(this.value).draw();
+            // --- AJUSTADO: GATILHO DA BUSCA CUSTOMIZADA ---
+            $('#customSearchBox').on('keyup input', function () {
+                // Redesenha a tabela passando pelo plug-in customizado criado no $.fn.dataTable.ext.search.push
+                table.draw(); 
             });
         });
-
         // Dark Mode Script
         const themeToggle = document.getElementById('themeToggle');
         const htmlElement = document.documentElement;
         const icon = themeToggle.querySelector('i');
-
         const savedTheme = localStorage.getItem('theme') || 'dark';
         htmlElement.setAttribute('data-bs-theme', savedTheme);
         updateIcon(savedTheme);
-
         themeToggle.addEventListener('click', () => {
             const currentTheme = htmlElement.getAttribute('data-bs-theme');
             const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
@@ -537,7 +483,6 @@ $bannerarray = ['banner' => $banner];
             localStorage.setItem('theme', newTheme);
             updateIcon(newTheme);
         });
-
         function updateIcon(theme) {
             if (theme === 'dark') {
                 icon.classList.remove('fa-moon');
@@ -556,5 +501,4 @@ $bannerarray = ['banner' => $banner];
         }
     </script>
 </body>
-
 </html>
