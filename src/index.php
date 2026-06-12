@@ -149,7 +149,7 @@ $bannerarray = ['banner' => $banner];
             box-shadow: none;
             border-color: var(--bs-border-color);
         }
-        /* --- ESTILO DOS FAVORITOS (ESTRELAS) --- */
+        /* ESTILO DOS FAVORITOS (ESTRELAS) */
         .star-btn {
             cursor: pointer;
             color: #6c757d;
@@ -163,6 +163,10 @@ $bannerarray = ['banner' => $banner];
         .star-btn.active {
             color: #ffc107;
             text-shadow: 0 0 5px rgba(255, 193, 7, 0.5);
+        }
+        /* Classe para o Nome clicável no modo responsivo */
+        .nome-clicavel {
+            cursor: pointer;
         }
     </style>
 </head>
@@ -366,35 +370,32 @@ $bannerarray = ['banner' => $banner];
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.dataTables.responsive.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
     <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
     <script>
         $(document).ready(function () {
             
-            // --- NOVO: FUNÇÃO PARA REMOVER ACENTOS E CARACTERES ESPECIAIS NA BUSCA ---
+            // FUNÇÃO PARA REMOVER ACENTOS E CARACTERES ESPECIAIS NA BUSCA
             function removerAcentos(str) {
                 if (!str) return '';
                 return str
                     .toLowerCase()
                     .normalize("NFD")
-                    .replace(/[\u0300-\u036f]/g, "") // Remove acentos comuns
-                    .replace(/ç/g, "c");             // Transforma o ç em c
+                    .replace(/[\u0300-\u036f]/g, "") 
+                    .replace(/ç/g, "c");             
             }
-            // --- NOVO: PLUG-IN DE FILTRAGEM CUSTOMIZADA DO DATATABLES ---
+            // PLUG-IN DE FILTRAGEM CUSTOMIZADA DO DATATABLES
             $.fn.dataTable.ext.search.push(
                 function(settings, searchData, index, rowData, counter) {
                     var termoPesquisa = removerAcentos($('#customSearchBox').val());
-                    
                     if (termoPesquisa === "") {
-                        return true; // Se não houver pesquisa, mostra a linha
+                        return true; 
                     }
-                    // searchData[1] a [5] contêm o texto limpo das colunas (Secretaria, Setor, Nome, Ramal, Email)
-                    // Juntamos tudo para simular a pesquisa global padrão do DataTables
                     var textoLinha = removerAcentos(searchData.join(' '));
                     return textoLinha.includes(termoPesquisa);
                 }
             );
-            // --- LÓGICA DE FAVORITOS (LOCALSTORAGE) ---
+            // LÓGICA DE FAVORITOS (LOCALSTORAGE)
             let favorites = JSON.parse(localStorage.getItem('lista_favoritos') || '[]');
             
             function applyFavorites() {
@@ -413,12 +414,15 @@ $bannerarray = ['banner' => $banner];
             
             applyFavorites();
             
-            // Inicializa DataTable
+            // Inicializa DataTable 
             var table = $('#userTable').DataTable({
+                // MODIFICADO: Retornamos o responsive para true puro (tipo inline padrão)
+                // Isso restaura nativamente o ícone de + e - gerado pelo CSS na primeira coluna
                 responsive: true,
                 order: [[0, 'desc'], [3, 'asc']],
                 columnDefs: [
-                    { responsivePriority: 1, targets: 3 }, // Nome
+                    // Injeta a classe .nome-clicavel na célula do Nome para controle do ponteiro (CSS)
+                    { responsivePriority: 1, targets: 3, className: 'nome-clicavel' }, // Nome
                     { responsivePriority: 2, targets: 4 }, // Ramal
                     { responsivePriority: 3, targets: 0 }, // Estrela
                     { responsivePriority: 4, targets: -1 } // Ação
@@ -440,8 +444,9 @@ $bannerarray = ['banner' => $banner];
                     "<'row'<'col-sm-12'tr>>" +
                     "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
             });
-            // Evento de Clique na Estrela
-            $('#userTable').on('click', '.star-btn', function () {
+            // Evento de Clique na Estrela (Prevenindo propagação)
+            $('#userTable').on('click', '.star-btn', function (e) {
+                e.stopPropagation(); // Evita que favoritar abra a linha responsiva por tabela
                 let id = $(this).data('id').toString();
                 let index = favorites.indexOf(id);
                 if (index === -1) {
@@ -453,6 +458,12 @@ $bannerarray = ['banner' => $banner];
                 applyFavorites();
                 table.rows().invalidate().draw(false);
             });
+            // --- NOVO GATILHO: CLIQUE NO NOME SIMULA O CLIQUE NO BOTÃO DE (+) ---
+            $('#userTable').on('click', '.nome-clicavel', function () {
+                // Encontra a célula de controle (primeira coluna que possui a classe dtr-control) 
+                // na mesma linha e dispara programaticamente o clique nela.
+                $(this).closest('tr').find('td.dtr-control').trigger('click');
+            });
             
             // Evento disparado ao trocar de página (Ajuste de scroll)
             table.on('page.dt', function () {
@@ -463,9 +474,8 @@ $bannerarray = ['banner' => $banner];
                     }, 'fast');
                 }
             });
-            // --- AJUSTADO: GATILHO DA BUSCA CUSTOMIZADA ---
+            // Gatilho da Busca Customizada
             $('#customSearchBox').on('keyup input', function () {
-                // Redesenha a tabela passando pelo plug-in customizado criado no $.fn.dataTable.ext.search.push
                 table.draw(); 
             });
         });
