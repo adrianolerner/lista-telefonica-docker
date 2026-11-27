@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 // 1. Incluir config PRIMEIRO para carregar conexão, $user_ip e $acesso_rede_permitido
 include('config.php');
 // Alias para manter compatibilidade com o nome de variável usado no template HTML
@@ -34,24 +34,31 @@ $bannerarray = ['banner' => $banner];
 ?>
 <!DOCTYPE html>
 <html lang="pt-br" data-bs-theme="dark">
+
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#576b37" />
     <title>LISTA TELEFÔNICA - <?php echo $orgao; ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
-    <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet"
+        integrity="sha384-ok3J6xA9oQqai5C9ytYveFsBeKgoGk4T+NExsr6hoIKjZdv9SJcmx2mafwUWRNf9" crossorigin="anonymous">
+    <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css" rel="stylesheet"
+        integrity="sha384-jj44VXG857zuSsNQ7iqJihzOcCFRhs3qS4oLwyc4Hg+P9WjpwyR6T1ulnFKzhhaQ" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"
+        integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: var(--bs-body-bg);
         }
+
         .navbar-brand img {
             height: 40px;
             margin-right: 10px;
         }
+
         /* Banner Rolante */
         .news-ticker-container {
             background: var(--bs-tertiary-bg);
@@ -62,6 +69,7 @@ $bannerarray = ['banner' => $banner];
             display: flex;
             align-items: center;
         }
+
         .news-ticker-text {
             display: inline-block;
             padding-left: 100%;
@@ -69,25 +77,30 @@ $bannerarray = ['banner' => $banner];
             font-weight: 500;
             color: var(--bs-emphasis-color);
         }
+
         @keyframes ticker {
             0% {
                 transform: translate3d(0, 0, 0);
             }
+
             100% {
                 transform: translate3d(-100%, 0, 0);
             }
         }
+
         /* --- AJUSTES DE ESTABILIDADE DA TABELA --- */
         [data-bs-theme="dark"] .table thead th {
             background-color: #2b3035;
             color: #fff;
             border-bottom: 2px solid #495057;
         }
+
         /* Define uma altura fixa para as células para evitar pulos */
         table.dataTable tbody td {
             vertical-align: middle;
             height: 60px;
         }
+
         /* CLASSE MÁGICA: Limita a 2 linhas e põe reticências (...) */
         .text-clamp-2 {
             display: -webkit-box;
@@ -98,9 +111,11 @@ $bannerarray = ['banner' => $banner];
             line-height: 1.3;
             max-height: 2.6em;
         }
+
         td a {
             text-decoration: none;
         }
+
         /* Botões +/- */
         table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-control:before,
         table.dataTable.dtr-inline.collapsed>tbody>tr>th.dtr-control:before {
@@ -121,6 +136,7 @@ $bannerarray = ['banner' => $banner];
             transform: translateY(-50%);
             margin-right: 10px;
         }
+
         table.dataTable.dtr-inline.collapsed>tbody>tr.parent>td.dtr-control:before,
         table.dataTable.dtr-inline.collapsed>tbody>tr.parent>th.dtr-control:before {
             content: "-";
@@ -128,27 +144,33 @@ $bannerarray = ['banner' => $banner];
             color: var(--bs-warning-subtle);
             line-height: 14px;
         }
+
         /* Barra de pesquisa moderna */
         .modern-search-wrapper {
             transition: all 0.3s ease;
         }
+
         .modern-search-wrapper:focus-within {
             transform: translateY(-2px);
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
         }
+
         .search-icon-box {
             background-color: var(--bs-body-bg);
             border-color: var(--bs-border-color);
         }
+
         #customSearchBox {
             background-color: var(--bs-body-bg);
             border-color: var(--bs-border-color);
             font-size: 1.1rem;
         }
+
         #customSearchBox:focus {
             box-shadow: none;
             border-color: var(--bs-border-color);
         }
+
         /* ESTILO DOS FAVORITOS (ESTRELAS) */
         .star-btn {
             cursor: pointer;
@@ -156,20 +178,24 @@ $bannerarray = ['banner' => $banner];
             font-size: 1.2rem;
             transition: all 0.2s ease;
         }
+
         .star-btn:hover {
             color: #ffc107;
             transform: scale(1.2);
         }
+
         .star-btn.active {
             color: #ffc107;
             text-shadow: 0 0 5px rgba(255, 193, 7, 0.5);
         }
+
         /* Classe para o Nome clicável no modo responsivo */
         .nome-clicavel {
             cursor: pointer;
         }
     </style>
 </head>
+
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm mb-0">
         <div class="container">
@@ -361,35 +387,48 @@ $bannerarray = ['banner' => $banner];
                             class="fa fa-heart text-danger"></i> para o serviço público.</small>
                     <br />
                     <?php include('versao.php'); ?>
-                    <small class="text-muted" style="font-size: 0.7em;">Versão <?php echo getCurrentVersion(); ?></small>
+                    <small class="text-muted" style="font-size: 0.7em;">Versão
+                        <?php echo getCurrentVersion(); ?></small>
                 </div>
             </div>
         </div>
     </footer>
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-    <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"
+        integrity="sha384-NXgwF8Kv9SSAr+jemKKcbvQsz+teULH/a5UNJvZc6kP47hZgl62M1vGnw6gHQhb1"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"
+        integrity="sha384-cjmdOgDzOE22dUheI5E6Gzd3upfmReW8N1y/4jwKQE50KYcvFKZJA9JxWgQOzqwQ"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"
+        integrity="sha384-PgPBH0hy6DTJwu7pTf6bkRqPlf/+pjUBExpr/eIfzszlGYFlF9Wi9VTAJODPhgCO"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"
+        integrity="sha384-VUnyCeQcqiiTlSM4AISHjJWKgLSM5VSyOeipcD9S/ybCKR3OhChZrPPjjrLfVV0y"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"
+        integrity="sha384-T6YQaHyTPTbybQQV23jtlugHCneQYjePXdcEU+KMWGQY8EUQygBW9pRx0zpSU0/i"
+        crossorigin="anonymous"></script>
     <script>
         $(document).ready(function () {
-            
+
             // FUNÇÃO PARA REMOVER ACENTOS E CARACTERES ESPECIAIS NA BUSCA
             function removerAcentos(str) {
                 if (!str) return '';
                 return str
                     .toLowerCase()
                     .normalize("NFD")
-                    .replace(/[\u0300-\u036f]/g, "") 
-                    .replace(/ç/g, "c");             
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/ç/g, "c");
             }
             // PLUG-IN DE FILTRAGEM CUSTOMIZADA DO DATATABLES
             $.fn.dataTable.ext.search.push(
-                function(settings, searchData, index, rowData, counter) {
+                function (settings, searchData, index, rowData, counter) {
                     var termoPesquisa = removerAcentos($('#customSearchBox').val());
                     if (termoPesquisa === "") {
-                        return true; 
+                        return true;
                     }
                     var textoLinha = removerAcentos(searchData.join(' '));
                     return textoLinha.includes(termoPesquisa);
@@ -397,7 +436,7 @@ $bannerarray = ['banner' => $banner];
             );
             // LÓGICA DE FAVORITOS (LOCALSTORAGE)
             let favorites = JSON.parse(localStorage.getItem('lista_favoritos') || '[]');
-            
+
             function applyFavorites() {
                 $('.star-btn').each(function () {
                     let id = $(this).data('id').toString();
@@ -411,9 +450,9 @@ $bannerarray = ['banner' => $banner];
                     }
                 });
             }
-            
+
             applyFavorites();
-            
+
             // Inicializa DataTable 
             var table = $('#userTable').DataTable({
                 // MODIFICADO: Retornamos o responsive para true puro (tipo inline padrão)
@@ -464,7 +503,7 @@ $bannerarray = ['banner' => $banner];
                 // na mesma linha e dispara programaticamente o clique nela.
                 $(this).closest('tr').find('td.dtr-control').trigger('click');
             });
-            
+
             // Evento disparado ao trocar de página (Ajuste de scroll)
             table.on('page.dt', function () {
                 var pageLength = table.page.len();
@@ -476,7 +515,7 @@ $bannerarray = ['banner' => $banner];
             });
             // Gatilho da Busca Customizada
             $('#customSearchBox').on('keyup input', function () {
-                table.draw(); 
+                table.draw();
             });
         });
         // Dark Mode Script
@@ -511,4 +550,5 @@ $bannerarray = ['banner' => $banner];
         }
     </script>
 </body>
+
 </html>

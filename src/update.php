@@ -12,9 +12,10 @@ $nome = $ramal = $email = $setor = $secretaria = "";
 $nome_err = $ramal_err = $email_err = $setor_err = $secretaria_err = "";
 
 // Processamento de dados do formulário quando o formulário é enviado
-if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
+    csrf_verify();
     $id_lista = $_POST["id_lista"];
-    
+
     // Valida nome
     $input_nome = trim($_POST["nome"]);
     if (empty($input_nome)) {
@@ -24,7 +25,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     } else {
         $nome = $input_nome;
     }
-    
+
     // Valida ramal
     $input_ramal = trim($_POST["ramal"]);
     if (empty($input_ramal)) {
@@ -34,7 +35,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     } else {
         $ramal = $input_ramal;
     }
-    
+
     // Valida e-mail
     $input_email = trim($_POST["email"]);
     if (empty($input_email)) {
@@ -44,7 +45,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     } else {
         $email = $input_email;
     }
-    
+
     // Valida setor
     $input_setor = trim($_POST["setor"]);
     if (empty($input_setor)) {
@@ -52,7 +53,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     } else {
         $setor = $input_setor;
     }
-    
+
     // Valida secretaria
     $input_secretaria = trim($_POST["secretaria"]);
     if (empty($input_secretaria)) {
@@ -63,13 +64,13 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
 
     // Verifica os erros de entrada antes de inserir no banco de dados
     if (empty($nome_err) && empty($ramal_err) && empty($email_err) && empty($setor_err) && empty($secretaria_err)) {
-        
+
         // ---------------------------------------------------------
         // 1. BUSCA DADOS ANTIGOS PARA COMPARAR (AUDITORIA)
         // ---------------------------------------------------------
         $dados_antigos = [];
         $sql_old = "SELECT * FROM lista WHERE id_lista = ?";
-        if($stmt_old = mysqli_prepare($link, $sql_old)){
+        if ($stmt_old = mysqli_prepare($link, $sql_old)) {
             mysqli_stmt_bind_param($stmt_old, "i", $id_lista);
             mysqli_stmt_execute($stmt_old);
             $res_old = mysqli_stmt_get_result($stmt_old);
@@ -79,7 +80,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
 
         // 2. MONTA A STRING DE DETALHES DA MUDANÇA
         $mudancas = [];
-        
+
         // Compara Nome
         if ($dados_antigos['nome'] != $nome) {
             $mudancas[] = "Registro Alterado: <br> Nome: <s>" . $dados_antigos['nome'] . "</s> &rarr; <strong class='text-success'>" . $nome . "</strong>";
@@ -107,7 +108,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
         // ---------------------------------------------------------
 
         $sql = "UPDATE lista SET nome=?, ramal=?, email=?, setor=?, secretaria=? WHERE id_lista=?";
-        
+
         // Prepara a instrução de atualização
         if ($stmt = mysqli_prepare($link, $sql)) {
             mysqli_stmt_bind_param($stmt, "sssssi", $param_nome, $param_ramal, $param_email, $param_setor, $param_secretaria, $param_id);
@@ -125,10 +126,10 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
                 $acao = "Atualização";
                 $usuario = $_SESSION['usuario'];
                 $datahora = date('Y-m-d H:i:s');
-                
+
                 // Query atualizada para incluir 'detalhes'
                 $sql_log = "INSERT INTO log_alteracoes (acao, id_lista, ramal, usuario, ip, datahora, detalhes) VALUES (?, ?, ?, ?, ?, ?, ?)";
-                
+
                 if ($stmt_log = mysqli_prepare($link, $sql_log)) {
                     // Note o "sisssss" (mais um 's' no final para o texto de detalhes)
                     mysqli_stmt_bind_param($stmt_log, "sisssss", $acao, $id_lista, $ramal, $usuario, $ipaddress, $datahora, $detalhes_log);
@@ -187,29 +188,41 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Atualizar Registro</title>
-    
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"
+        integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bs-body-bg); }
-        .navbar-brand img { height: 40px; margin-right: 10px; }
-        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bs-body-bg);
+        }
+
+        .navbar-brand img {
+            height: 40px;
+            margin-right: 10px;
+        }
+
         /* Ajuste para inputs com ícones */
         .input-group-text {
             background-color: var(--bs-tertiary-bg);
             border-color: var(--bs-border-color);
             color: var(--bs-secondary-color);
         }
-        .form-control:focus, .form-select:focus {
-            border-color: #198754; /* Verde sucesso */
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #198754;
+            /* Verde sucesso */
             box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
         }
     </style>
 </head>
 
 <body>
-    
+
     <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm mb-5">
         <div class="container">
             <a class="navbar-brand fw-bold" href="index.php">
@@ -226,9 +239,10 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-6 col-md-8">
-                
+
                 <div class="card shadow border-0">
-                    <div class="card-header bg-success bg-opacity-10 border-bottom border-success border-opacity-25 py-3">
+                    <div
+                        class="card-header bg-success bg-opacity-10 border-bottom border-success border-opacity-25 py-3">
                         <div class="d-flex align-items-center">
                             <i class="fa fa-edit fa-2x text-success me-3"></i>
                             <div>
@@ -240,12 +254,15 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
 
                     <div class="card-body p-4">
                         <form action="<?php echo htmlspecialchars(basename($_SERVER['REQUEST_URI'])); ?>" method="post">
-                            
+                            <?php echo csrf_field(); ?>
+
                             <div class="mb-3">
                                 <label class="form-label fw-semibold">Nome Completo</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fa fa-user"></i></span>
-                                    <input type="text" name="nome" class="form-control <?php echo (!empty($nome_err)) ? 'is-invalid' : ''; ?>" value="<?php echo $nome; ?>">
+                                    <input type="text" name="nome"
+                                        class="form-control <?php echo (!empty($nome_err)) ? 'is-invalid' : ''; ?>"
+                                        value="<?php echo $nome; ?>">
                                     <span class="invalid-feedback"><?php echo $nome_err; ?></span>
                                 </div>
                             </div>
@@ -255,7 +272,9 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
                                     <label class="form-label fw-semibold">Ramal</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fa fa-phone"></i></span>
-                                        <input type="text" name="ramal" class="form-control <?php echo (!empty($ramal_err)) ? 'is-invalid' : ''; ?>" value="<?php echo $ramal; ?>">
+                                        <input type="text" name="ramal"
+                                            class="form-control <?php echo (!empty($ramal_err)) ? 'is-invalid' : ''; ?>"
+                                            value="<?php echo $ramal; ?>">
                                         <span class="invalid-feedback"><?php echo $ramal_err; ?></span>
                                     </div>
                                 </div>
@@ -264,8 +283,9 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
                                     <label class="form-label fw-semibold">E-mail</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fa fa-envelope"></i></span>
-                                        <input type="text" name="email" class="form-control <?php echo (!empty($email_err)) ? 'is-invalid' : ''; ?>" 
-                                               value="<?php echo ($email == "-") ? "" : $email; ?>">
+                                        <input type="text" name="email"
+                                            class="form-control <?php echo (!empty($email_err)) ? 'is-invalid' : ''; ?>"
+                                            value="<?php echo ($email == "-") ? "" : $email; ?>">
                                         <span class="invalid-feedback"><?php echo $email_err; ?></span>
                                     </div>
                                 </div>
@@ -275,7 +295,9 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
                                 <label class="form-label fw-semibold">Setor</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fa fa-sitemap"></i></span>
-                                    <input type="text" name="setor" class="form-control <?php echo (!empty($setor_err)) ? 'is-invalid' : ''; ?>" value="<?php echo $setor; ?>">
+                                    <input type="text" name="setor"
+                                        class="form-control <?php echo (!empty($setor_err)) ? 'is-invalid' : ''; ?>"
+                                        value="<?php echo $setor; ?>">
                                     <span class="invalid-feedback"><?php echo $setor_err; ?></span>
                                 </div>
                             </div>
@@ -290,7 +312,9 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
                                     $stmt_sec->execute();
                                     $result_sec = $stmt_sec->get_result();
                                     ?>
-                                    <select class="form-select <?php echo (!empty($secretaria_err)) ? 'is-invalid' : ''; ?>" name="secretaria" id="secretaria">
+                                    <select
+                                        class="form-select <?php echo (!empty($secretaria_err)) ? 'is-invalid' : ''; ?>"
+                                        name="secretaria" id="secretaria">
                                         <?php
                                         if ($result_sec->num_rows > 0) {
                                             $first = true; // Inicializa variável de controle
@@ -301,7 +325,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
                                                 } else {
                                                     $selected = $first ? 'selected' : '';
                                                 }
-                                                
+
                                                 echo '<option value="' . htmlspecialchars($row["id_secretaria"]) . '" ' . $selected . '>' . htmlspecialchars($row["secretaria"]) . '</option>';
                                                 $first = false;
                                             }
@@ -313,7 +337,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
                                     <span class="invalid-feedback"><?php echo $secretaria_err; ?></span>
                                 </div>
                             </div>
-                            
+
                             <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                                 <a href="index.php" class="btn btn-outline-secondary me-md-2">
                                     <i class="fa fa-times me-1"></i> Cancelar
@@ -332,7 +356,9 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+        crossorigin="anonymous"></script>
     <script>
         // Script de Dark Mode (Persistente)
         const themeToggle = document.getElementById('themeToggle');
@@ -362,6 +388,7 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
         }
     </script>
 </body>
+
 </html>
 <?php
 // Fechar conexão no final de tudo

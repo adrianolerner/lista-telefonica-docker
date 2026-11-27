@@ -26,6 +26,7 @@ if ($adminarray['admin'] == "s") {
     $tipo_alerta = ''; // Para definir a cor do alerta (sucesso ou erro)
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['arquivo_csv'])) {
+        csrf_verify();
         $arquivo_tmp = $_FILES['arquivo_csv']['tmp_name'];
         $handle = fopen($arquivo_tmp, 'r');
 
@@ -147,8 +148,8 @@ if ($adminarray['admin'] == "s") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Importar CSV - Lista Telefônica</title>
     
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
 
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bs-body-bg); }
@@ -241,6 +242,7 @@ if ($adminarray['admin'] == "s") {
                         </div>
 
                         <form method="POST" enctype="multipart/form-data">
+    <?php echo csrf_field(); ?>
                             <div class="upload-area mb-4">
                                 <div class="mb-3">
                                     <i class="fa fa-cloud-upload-alt fa-3x text-muted opacity-50"></i>
@@ -263,7 +265,7 @@ if ($adminarray['admin'] == "s") {
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
     <script>
         // Script de Dark Mode (Persistente)
         const themeToggle = document.getElementById('themeToggle');

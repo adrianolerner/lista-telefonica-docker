@@ -1,6 +1,8 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 include('config.php');
+
+csrf_verify('acesso.php');
 
 $ipaddress = $user_ip;
 
@@ -39,8 +41,7 @@ $captcha_verified = false;
 // Se o captcha estiver DESATIVADO no config, liberamos automaticamente
 if (!$captcha_ativo) {
     $captcha_verified = true;
-} 
-else {
+} else {
     // Se estiver ATIVO, aplicamos as regras
     $ips_liberados = ['127.0.0.1', '::1'];
 
@@ -97,13 +98,14 @@ if ($stmt = $link->prepare("SELECT senha FROM usuarios WHERE usuario = ?")) {
         if (password_verify($senha, $senha_hash)) {
             // Sucesso
             $sql_clean = "DELETE FROM login_tentativas WHERE ip = ?";
-            if($stmt_clean = $link->prepare($sql_clean)) {
+            if ($stmt_clean = $link->prepare($sql_clean)) {
                 $stmt_clean->bind_param("s", $ipaddress);
                 $stmt_clean->execute();
                 $stmt_clean->close();
             }
 
             session_regenerate_id(true);
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             $_SESSION['usuario'] = $usuario;
             $stmt->close();
             $link->close();
@@ -116,7 +118,7 @@ if ($stmt = $link->prepare("SELECT senha FROM usuarios WHERE usuario = ?")) {
 
 // 4. FALHA NO LOGIN (Log de Erro)
 $sql_log = "INSERT INTO login_tentativas (ip, datahora) VALUES (?, NOW())";
-if($stmt_log = $link->prepare($sql_log)) {
+if ($stmt_log = $link->prepare($sql_log)) {
     $stmt_log->bind_param("s", $ipaddress);
     $stmt_log->execute();
     $stmt_log->close();

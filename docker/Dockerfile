@@ -1,12 +1,15 @@
-FROM php:8.1-apache
+FROM php:8.3-apache
 
 # 1. Instalações
 RUN apt-get update && apt-get install -y \
     git unzip libzip-dev libpng-dev libonig-dev libxml2-dev \
-    && docker-php-ext-install pdo_mysql mysqli zip gd mbstring
+    && docker-php-ext-install pdo_mysql mysqli zip gd mbstring \
+    && rm -rf /var/lib/apt/lists/*
 
-# 2. Apache config
-RUN a2enmod rewrite
+# 2. Apache e PHP config
+RUN a2enmod rewrite headers \
+    && sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
+COPY docker/php.ini /usr/local/etc/php/conf.d/custom.ini
 
 # 3. Define workdir
 WORKDIR /var/www/html

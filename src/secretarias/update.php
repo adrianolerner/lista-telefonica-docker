@@ -27,7 +27,8 @@ if ($adminarray['admin'] == "s") {
     $secretaria_err = "";
 
     // Processamento de dados do formulário quando o formulário é enviado
-    if (isset($_POST["id_secretaria"]) && !empty($_POST["id_secretaria"])) {
+    if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["id_secretaria"]) && !empty($_POST["id_secretaria"])) {
+        csrf_verify();
         $id_secretaria = $_POST["id_secretaria"];
 
         // Valida o secretaria
@@ -96,8 +97,8 @@ if ($adminarray['admin'] == "s") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Atualizar Secretaria</title>
     
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bs-body-bg); }
@@ -147,6 +148,7 @@ if ($adminarray['admin'] == "s") {
 
                     <div class="card-body p-4">
                         <form action="<?php echo htmlspecialchars(basename($_SERVER['REQUEST_URI'])); ?>" method="post">
+    <?php echo csrf_field(); ?>
                             
                             <div class="mb-4">
                                 <label class="form-label fw-semibold">Nome da Secretaria</label>
@@ -176,7 +178,7 @@ if ($adminarray['admin'] == "s") {
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
     <script>
         // Script de Dark Mode (Persistente)
         const themeToggle = document.getElementById('themeToggle');

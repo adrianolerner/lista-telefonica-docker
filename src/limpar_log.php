@@ -20,6 +20,11 @@ if ($stmt = mysqli_prepare($link, "SELECT admin FROM usuarios WHERE usuario = ?"
 }
 
 if ($admin === "s") {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header("Location: historico_alteracoes.php");
+        exit;
+    }
+    csrf_verify();
     // Apaga todos os registros da tabela
     $sql1 = "TRUNCATE TABLE log_alteracoes";
 

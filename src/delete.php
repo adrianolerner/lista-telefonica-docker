@@ -8,17 +8,18 @@ $ip = $_SERVER['HTTP_X_REAL_IP'];
 $ipaddress = strstr($ip, ',', true);
 
 // Processa a requisição de delete após a confirmação
-if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
+    csrf_verify();
     // Inclui config file
     require_once "config.php";
-    
+
     $id_lista = trim($_POST["id_lista"]);
 
     // ---------------------------------------------------------
     // 1. BUSCA DADOS COMPLETOS ANTES DE APAGAR (BACKUP PARA LOG)
     // ---------------------------------------------------------
     $nome = $ramal = $email = $setor = $secretaria = "";
-    
+
     $sql_backup = "SELECT nome, ramal, email, setor, secretaria FROM lista WHERE id_lista = ?";
     if ($stmt_backup = mysqli_prepare($link, $sql_backup)) {
         mysqli_stmt_bind_param($stmt_backup, "i", $id_lista);
@@ -50,17 +51,17 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
             $acao = "Exclusão";
             $usuario = $_SESSION['usuario'];
             $datahora = date('Y-m-d H:i:s');
-            
+
             // Monta string com dados riscados para indicar remoção
             $detalhes_log = "Registro Apagado:<br>" .
-                            "Nome: <s>$nome</s><br>" .
-                            "Ramal: <s>$ramal</s><br>" .
-                            "Setor: <s>$setor</s><br>" .
-                            "Email: <s>$email</s>";
+                "Nome: <s>$nome</s><br>" .
+                "Ramal: <s>$ramal</s><br>" .
+                "Setor: <s>$setor</s><br>" .
+                "Email: <s>$email</s>";
 
             // Query atualizada com coluna 'detalhes'
             $sql_log = "INSERT INTO log_alteracoes (acao, id_lista, ramal, usuario, ip, datahora, detalhes) VALUES (?, ?, ?, ?, ?, ?, ?)";
-            
+
             if ($stmt_log = mysqli_prepare($link, $sql_log)) {
                 // Bind atualizado para "sisssss"
                 mysqli_stmt_bind_param($stmt_log, "sisssss", $acao, $id_lista, $ramal, $usuario, $ipaddress, $datahora, $detalhes_log);
@@ -99,22 +100,43 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Apagar Registro</title>
-    
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"
+        integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
 
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bs-body-bg); }
-        .navbar-brand img { height: 40px; margin-right: 10px; }
-        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bs-body-bg);
+        }
+
+        .navbar-brand img {
+            height: 40px;
+            margin-right: 10px;
+        }
+
         /* Animação suave para o ícone de alerta */
         .pulse-icon {
             animation: pulse 2s infinite;
         }
+
         @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.8; }
-            100% { transform: scale(1); opacity: 1; }
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
         }
     </style>
 </head>
@@ -137,25 +159,27 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-6 col-lg-5">
-                
+
                 <div class="card border-danger shadow text-center">
                     <div class="card-header bg-danger text-white py-3">
                         <h4 class="mb-0 fw-bold"><i class="fa fa-trash-alt me-2"></i> Confirmar Exclusão</h4>
                     </div>
-                    
+
                     <div class="card-body p-5">
                         <div class="mb-4 text-danger pulse-icon">
                             <i class="fa fa-exclamation-triangle fa-5x"></i>
                         </div>
-                        
+
                         <h5 class="card-title mb-3">Tem certeza que deseja apagar?</h5>
                         <p class="card-text text-muted mb-4">
-                            Esta ação removerá permanentemente este registro da lista telefônica. Esta ação <strong>não pode</strong> ser desfeita.
+                            Esta ação removerá permanentemente este registro da lista telefônica. Esta ação <strong>não
+                                pode</strong> ser desfeita.
                         </p>
 
                         <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>" method="post">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="id_lista" value="<?php echo trim($_GET["id_lista"]); ?>" />
-                            
+
                             <div class="d-grid gap-2">
                                 <input type="submit" value="Sim, Apagar Registro" class="btn btn-danger btn-lg">
                                 <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
@@ -168,7 +192,9 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+        crossorigin="anonymous"></script>
     <script>
         // Script de Dark Mode (Persistente)
         const themeToggle = document.getElementById('themeToggle');
@@ -198,4 +224,5 @@ if (isset($_POST["id_lista"]) && !empty($_POST["id_lista"])) {
         }
     </script>
 </body>
+
 </html>

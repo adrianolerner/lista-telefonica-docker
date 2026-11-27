@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 include('config.php');
 
 // Alias para manter compatibilidade
@@ -20,8 +20,8 @@ if (!$acesso_rede_permitido) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Acesso Administrativo</title>
     
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     
     <?php if ($captcha_ativo): ?>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -52,7 +52,14 @@ if (!$acesso_rede_permitido) {
 
                     <div class="card-body p-4">
                         
-                        <?php if (isset($_SESSION['bloqueado'])): ?>
+                        <?php if (isset($_SESSION['csrf_erro'])): ?>
+                            <div class="alert alert-warning d-flex align-items-center mb-4 border-0 shadow-sm" role="alert">
+                                <i class="fa fa-shield-alt me-2"></i>
+                                <div>Sessão expirada ou requisição inválida. Tente novamente.</div>
+                            </div>
+                            <?php unset($_SESSION['csrf_erro']); ?>
+
+                        <?php elseif (isset($_SESSION['bloqueado'])): ?>
                             <div class="alert alert-warning d-flex align-items-center mb-4 border-0 shadow-sm" role="alert">
                                 <i class="fa fa-hand-paper me-2"></i>
                                 <div>Muitas tentativas falhas. Aguarde 15 minutos.</div>
@@ -68,6 +75,7 @@ if (!$acesso_rede_permitido) {
                         <?php endif; ?>
 
                         <form action="login.php" method="POST" id="loginForm">
+                            <?php echo csrf_field(); ?>
                             <div class="mb-3">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Usuário</label>
                                 <div class="input-group">
@@ -125,24 +133,20 @@ if (!$acesso_rede_permitido) {
                         </form>
                     </div>
 
+                    <?php if ($captcha_ativo): ?>
                     <div class="card-footer bg-body-tertiary text-center py-3 border-0">
-                        <div class="small text-muted mb-2">
-                            IP: <span class="fw-bold"><?php echo htmlspecialchars($ipaddress); ?></span>
+                        <div class="text-muted opacity-50" style="font-size: 0.65rem; line-height: 1.2;">
+                            Protegido por Cloudflare Turnstile
                         </div>
-                        
-                        <?php if ($captcha_ativo): ?>
-                            <div class="text-muted opacity-50" style="font-size: 0.65rem; line-height: 1.2;">
-                                Protegido por Cloudflare Turnstile
-                            </div>
-                        <?php endif; ?>
                     </div>
+                    <?php endif; ?>
                 </div>
 
             </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
     <script>
         function togglePassword() {
             const input = document.getElementById('senha');
